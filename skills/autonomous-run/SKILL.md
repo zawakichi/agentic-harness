@@ -17,3 +17,5 @@ Pursue the user's intended outcome within the host's instructions, permissions, 
 Optional references when useful: [functional contract](references/functional-contract.md), [quality attribute scenario](references/quality-attribute.md), [architecture decision](references/architecture-decision.md), and [harness evaluation](references/harness-evaluation.md). Existing project sources take precedence; templates do not become new sources of truth unless explicitly adopted.
 
 For repository delivery use [the delivery loop](references/delivery.md). Choose [quality methods](references/quality-methods.md) when a design or verification risk warrants them, and create or update the [human understanding scaffold](references/understanding-scaffold.md) for changes that affect how the system is understood.
+
+Use Bun and uv when managing dependencies or configuring CI. Read [dependency and CI policy](references/dependency-security.md) before dependency installation or changes to verification workflows.

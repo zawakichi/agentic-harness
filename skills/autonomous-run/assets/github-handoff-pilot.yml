@@ -21,7 +21,8 @@ env:
 
 jobs:
   select:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
     permissions:
       contents: read
       pull-requests: read
@@ -35,13 +36,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.14.0"
+          enable-cache: false
       - name: Select an authorized candidate
         id: pick
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ticket=$(python3 skills/autonomous-run/scripts/github_handoff.py \
+          ticket=$(uv run --no-config --no-project --offline --no-python-downloads --python python3 -- python skills/autonomous-run/scripts/github_handoff.py \
             --repo "$TARGET_REPO" --base "$TARGET_BASE" --source "$SOURCE_BRANCH" \
             --author-id "$AUTHOR_ID" --wait-seconds 180) || {
             printf '%s\n' "$ticket"
@@ -54,7 +59,8 @@ jobs:
   verify:
     needs: select
     if: needs.select.outputs.status == 'selected'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
     permissions:
       contents: read
       checks: write
@@ -89,7 +95,8 @@ jobs:
 
   merge:
     needs: [select, verify]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
     permissions:
       contents: write
       checks: read
@@ -103,11 +110,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.14.0"
+          enable-cache: false
       - name: Merge the verified candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 skills/autonomous-run/scripts/github_merge.py \
+          uv run --no-config --no-project --offline --no-python-downloads --python python3 -- python skills/autonomous-run/scripts/github_merge.py \
             --repo "$TARGET_REPO" --base "$TARGET_BASE" --pr "$PR_NUMBER" \
             --head "$CANDIDATE_SHA" --base-sha "$BASE_SHA" \
             --acceptance-check "$ACCEPTANCE_CHECK" --app-id "$CHECK_APP_ID" \

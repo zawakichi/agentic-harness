@@ -17,7 +17,7 @@ Automatic merge requires authorization for the repository, base and scope of wor
 From the trusted executor, configure an exact target repository, base branch, same-repository source branch and PR opener's numeric GitHub ID. This policy authorizes the publisher's ready PRs on that lane. Protect write access to the source branch and authorization policy. A matching branch name or PR author alone does not authenticate whoever later pushes the commits. Start the executor on a trusted CI trigger such as a schedule on its protected default branch. The agent pushes and opens a ready PR from the authorized source branch. It uses an ordinary work branch if the request does not authorize this delivery lane.
 
 ```sh
-python3 /path/to/trusted/github_handoff.py \
+uv run --no-config --no-project --offline --no-python-downloads --python python3 -- python /path/to/trusted/github_handoff.py \
   --repo OWNER/REPO --base main --source agent/approved-task \
   --author-id "$AUTHORIZED_AUTHOR_ID" --wait-seconds 120
 ```
@@ -28,10 +28,10 @@ The handoff emits JSON. `selected` includes the PR number, head SHA and base SHA
 
 ### Merge an authorized candidate
 
-On GitHub.com use [github_merge.py](../scripts/github_merge.py). Run with Python 3.10+ and authenticated `gh` in the trusted executor:
+On GitHub.com use [github_merge.py](../scripts/github_merge.py). Run with Python 3.10+, uv and authenticated `gh` in the trusted executor:
 
 ```sh
-python3 /path/to/trusted/github_merge.py \
+uv run --no-config --no-project --offline --no-python-downloads --python python3 -- python /path/to/trusted/github_merge.py \
   --repo OWNER/REPO --base main --pr 42 --head "$AUTHORIZED_HEAD" \
   --base-sha "$VERIFIED_BASE_SHA" \
   --acceptance-check independent-acceptance --app-id "$TRUSTED_APP_ID" \

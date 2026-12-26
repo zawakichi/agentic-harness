@@ -35,11 +35,11 @@ clone 済みの Plugin を `claude --plugin-dir /path/to/agentic-harness` で読
 
 ## 検証
 
-Python 3.10 以上で次を実行します。Plugin の定義と Hook の出力を確認し、別途、参考実装の機能契約に対する小さな実行例を検証します。
+Python 3.10 以上、uv と Bun を用意して次を実行します。Plugin の定義と Hook の出力を確認し、別途、参考実装の機能契約に対する小さな実行例を検証します。
 
 ```sh
-python3 -m unittest discover -s tests -v
-python3 -m unittest discover -s examples/document-delete -v
+uv run --no-config --no-project --offline --no-python-downloads --python python3 -- python -m unittest discover -s tests -v
+uv run --no-config --no-project --offline --no-python-downloads --python python3 -- python -m unittest discover -s examples/document-delete -v
 claude plugin validate .
 ```
 
@@ -48,3 +48,7 @@ claude plugin validate .
 ## 実行環境
 
 Docker Sandboxes と static mode の MCP Gateway を利用する方針です。[導入手順と権限の境界](docs/docker-sandboxes.md)を参照してください。Skill と Hook は Sandbox、CI、承認、権限制御の代わりにはなりません。
+
+## CI と依存取得
+
+CI は Action を完全 SHA、uv と Bun を固定版で取得し、Python を uv 経由で実行します。ローカル依存にライフサイクルスクリプトを仕込んだ回帰テストで、Bun の frozen install がスクリプトを実行しないことと、ロック不一致を拒否することを確認します。依存追加時と認証情報を扱うジョブの運用方針は [依存・CI ポリシー](skills/autonomous-run/references/dependency-security.md) に記載しています。
