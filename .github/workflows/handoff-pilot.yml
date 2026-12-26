@@ -1,0 +1,111 @@
+# Install on a trusted verifier branch. Set the lane and PR opener before enabling.
+name: Agentic delivery pilot
+
+on:
+  push:
+    branches: [pilot/handoff-verifier]
+
+permissions: {}
+
+concurrency:
+  group: agentic-handoff-pilot
+  cancel-in-progress: false
+
+env:
+  TARGET_REPO: ${{ github.repository }}
+  TARGET_BASE: pilot/handoff-base
+  SOURCE_BRANCH: pilot/handoff-candidate
+  AUTHOR_ID: '155448855'
+  ACCEPTANCE_CHECK: pilot-handoff-acceptance
+  CHECK_APP_ID: '15368'
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      status: ${{ steps.pick.outputs.status }}
+      pr: ${{ steps.pick.outputs.pr }}
+      head: ${{ steps.pick.outputs.head }}
+      base_sha: ${{ steps.pick.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Select an authorized candidate
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ticket=$(python3 skills/autonomous-run/scripts/github_handoff.py \
+            --repo "$TARGET_REPO" --base "$TARGET_BASE" --source "$SOURCE_BRANCH" \
+            --author-id "$AUTHOR_ID" --wait-seconds 180)
+          printf '%s\n' "$ticket"
+          jq -r 'to_entries[] | select(.key | IN("status", "pr", "head", "base_sha")) |
+            "\(.key)=\(.value)"' <<< "$ticket" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: select
+    if: needs.select.outputs.status == 'selected'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    env:
+      CANDIDATE_SHA: ${{ needs.select.outputs.head }}
+      BASE_SHA: ${{ needs.select.outputs.base_sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Evaluate the fixture contract and publish evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diff=$(gh api "repos/$TARGET_REPO/compare/$BASE_SHA...$CANDIDATE_SHA")
+          conclusion=failure
+          if jq -e --arg base "$BASE_SHA" '.status == "ahead" and .merge_base_commit.sha == $base
+              and ([.files[] | {filename,status}] == [{"filename":"pilot-result.txt","status":"added"}])' \
+              <<< "$diff" > /dev/null; then
+            content=$(gh api "repos/$TARGET_REPO/contents/pilot-result.txt?ref=$CANDIDATE_SHA" \
+              --jq '.content | @base64d | @base64')
+            if [[ "$content" == 'cmVhZHkK' ]]; then
+              conclusion=success
+            fi
+          fi
+          gh api "repos/$TARGET_REPO/check-runs" --method POST \
+            -f name="$ACCEPTANCE_CHECK" -f head_sha="$CANDIDATE_SHA" -f details_url="$RUN_URL" \
+            -f status=completed -f conclusion="$conclusion" \
+            -f 'output[title]=Pilot acceptance' \
+            -f 'output[summary]=Add only pilot-result.txt containing ready and one line feed.' \
+            --jq '{id,name,head_sha,conclusion,app:.app.id}'
+          [[ "$conclusion" == success ]]
+
+  merge:
+    needs: [select, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      checks: read
+      pull-requests: read
+    env:
+      PR_NUMBER: ${{ needs.select.outputs.pr }}
+      CANDIDATE_SHA: ${{ needs.select.outputs.head }}
+      BASE_SHA: ${{ needs.select.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Merge the verified candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 skills/autonomous-run/scripts/github_merge.py \
+            --repo "$TARGET_REPO" --base "$TARGET_BASE" --pr "$PR_NUMBER" \
+            --head "$CANDIDATE_SHA" --base-sha "$BASE_SHA" \
+            --acceptance-check "$ACCEPTANCE_CHECK" --app-id "$CHECK_APP_ID" \
+            --wait-seconds 60 --apply
