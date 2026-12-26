@@ -6,7 +6,8 @@
 flowchart LR
     User["利用者: 目的・許可範囲"] --> Agent["エージェント: Skill・作業ブランチ"]
     Agent -->|候補コミットと根拠| Forge["GitHub: PR、Ruleset、マージ結果"]
-    Forge -->|候補と正本を検証| CI["独立 CI: 受入条件とチェック発行"]
+    Forge -->|許可済みの PR を発見| Intake["信頼された引き渡し処理"]
+    Intake -->|ベースと候補の SHA を固定| CI["独立 CI: 受入条件とチェック発行"]
     CI -->|対象コミットの証拠| Forge
     Merger["信頼された実行環境: マージ権限"] -->|対象・証拠の照合とマージ| Forge
     Forge -->|実装・図・検証結果| User
@@ -17,7 +18,7 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
     [*] --> Candidate: 意図と受入条件を特定
-    Candidate --> Evidence: PR の候補 SHA を公開
+    Candidate --> Evidence: 許可済み PR を選び SHA を固定
     Evidence --> Candidate: 検証失敗または候補更新
     Evidence --> Eligible: 同一 SHA に必要なチェック成功
     Evidence --> Blocked: 権限・証拠・予算が不足
@@ -34,7 +35,7 @@ stateDiagram-v2
 
 - **品質と自律性**。既存のホストがエージェントを動かし、追加コードはマージの判定と照会に集中させます。エージェントがテストを選び、独立した CI が合否を発行します。独立 CI の整備コストは導入先で発生します。
 - **理解可能性**。成果物を理解するための図は正本への参照と一緒に残します。DDD ドメインモデルや Context Map は概念・責務が変わる場合に、C4 Context / Container / Component や状態機械は構造・振る舞いが変わる場合に選びます。
-- **増分開発**。GitHub.com で、PR に対する Ruleset と Check Runs を使う構成を先に検証します。次の増分の候補は GitLab のアダプター、独立 CI への自動ハンドオフ、実リポジトリでの効果測定です。候補は [評価計画](evaluation.md)で比較できます。
+- **増分開発**。GitHub.com で、PR に対する Ruleset と Check Runs を使う構成を先に検証します。次の増分の候補は GitLab のアダプター、複数の承認済みタスクの処理、実リポジトリでの効果測定です。候補は [評価計画](evaluation.md)で比較できます。
 
 ## GitHub.com での実行記録
 
@@ -51,3 +52,9 @@ stateDiagram-v2
 | 同じ SHA で再実行 | `already_merged` を返し、マージ済みの成果物を確認 |
 
 パイロットでは運用者が候補 SHA を verifier ブランチに渡しました。その後の検証からマージまでは自動です。検証ジョブとマージジョブの許可を分けていますが、チェック発行元はこのリポジトリの GitHub Actions です。一般運用では、候補の作成者が変更できない検証ワークフローとチェック発行元を用意し、信頼された実行環境に候補を渡します。[導入条件](../skills/autonomous-run/references/delivery.md)
+
+## PR からの自動引き渡し
+
+[PR #5](https://github.com/zawakichi/agentic-harness/pull/5) で、PR の作成後に番号や SHA を手渡さずに、選定・検証・マージが完了することを確認しました。検証側が GitHub API を読み、あらかじめ許可された同一リポジトリの作業ブランチ、対象ブランチ、PR 作成者で候補を絞ります。候補とベースの SHA を独立検証に渡し、対象が変わった場合はマージ判定を止めます。
+
+パイロットでは専用ブランチへの push で検証側を一度起動し、プラグインを含む信頼済みのコミットを使いました。受入条件を満たした候補 `a97441d` は `github-actions[bot]` が squash merge し、結果は `64b81be` でした。Ruleset の適用先は `pilot/handoff-base` です。定期運用では、同じ手順を保護されたワークフローのスケジュールから実行できます。[実行ログ](https://github.com/zawakichi/agentic-harness/actions/runs/51970356461) · [導入条件](../skills/autonomous-run/references/delivery.md#automatic-handoff-on-githubcom)

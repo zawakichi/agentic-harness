@@ -89,6 +89,8 @@ def merge(args):
     if pr["merged"]:
         return {"status": "already_merged", "merge_sha": pr["merge_commit_sha"]}
     base_sha = pr["base"]["sha"]
+    if args.base_sha is not None and base_sha != args.base_sha:
+        raise MergeBlocked("Base changed since handoff; verify the new base and head")
 
     checks = required_checks(repo_path, args.base, args.acceptance_check, args.app_id)
     evidence = verify_checks(repo_path, args.head, checks)
@@ -124,6 +126,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, help="Authorized GitHub.com OWNER/REPO")
     parser.add_argument("--base", required=True, help="Authorized target branch")
+    parser.add_argument("--base-sha", help="Full base SHA used for candidate verification")
     parser.add_argument("--pr", required=True, type=int)
     parser.add_argument("--head", required=True, help="Authorized full head SHA")
     parser.add_argument("--acceptance-check", required=True, help="Required independent CI check name")
@@ -135,6 +138,8 @@ def main():
         parser.error("--repo must be OWNER/REPO")
     if not re.fullmatch(r"[0-9a-f]{40}", args.head):
         parser.error("--head must be a full lowercase commit SHA")
+    if args.base_sha is not None and not re.fullmatch(r"[0-9a-f]{40}", args.base_sha):
+        parser.error("--base-sha must be a full lowercase commit SHA")
     if args.pr <= 0 or args.app_id <= 0 or not args.base or not args.acceptance_check:
         parser.error("PR and App IDs must be positive and base and check names must be nonempty")
 

@@ -1,6 +1,6 @@
 {
   "name": "agentic-harness",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Quality-driven software delivery with independent verification and authorized merge.",
   "author": {
     "name": "zawakichi"

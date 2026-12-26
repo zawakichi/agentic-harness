@@ -39,7 +39,7 @@ def checks(head=HEAD, app_id=APP, status="completed", conclusion="success"):
 
 class GitHubMergeTest(unittest.TestCase):
     def setUp(self):
-        self.args = SimpleNamespace(repo=REPO, pr=42, base="main", head=HEAD,
+        self.args = SimpleNamespace(repo=REPO, pr=42, base="main", head=HEAD, base_sha=None,
                                     acceptance_check=CHECK, app_id=APP, apply=True, wait_seconds=30)
 
     def test_success_submits_only_the_authorized_head(self):
@@ -74,6 +74,10 @@ class GitHubMergeTest(unittest.TestCase):
         for changed in (pull(head="d" * 40), pull(base="d" * 40), pull(branch="release")):
             with self.subTest(changed=changed):
                 self.assert_blocked([pull(), rules(), checks(), changed])
+
+    def test_base_from_handoff_must_match_before_checks(self):
+        self.args.base_sha = BASE
+        self.assert_blocked([pull(base="d" * 40)])
 
     def test_waits_for_pending_check_then_merges(self):
         responses = [pull(), rules(), checks(status="queued", conclusion=None),

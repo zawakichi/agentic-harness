@@ -14,7 +14,7 @@ Codex と Claude Code 向けの、品質属性に基づく自律作業 Plugin �
 
 Git リポジトリを対象に、ユーザーの目的を受入条件へ結び付け、エージェントが実装・検証して PR を作ります。たとえばインストール済みの Skill に「期限切れ注文の再試行を追加し、二重処理を防ぐことを検証。影響する状態遷移図を更新して PR を作成し、設定済みの条件を満たしたら自動マージ」と依頼できます。
 
-GitHub.com では、独立した CI とマージ権限を持つ信頼された環境を用意すると、承認範囲内の PR を自動マージできます。[導入条件と実行コマンド](skills/autonomous-run/references/delivery.md)を参照してください。GitLab の MR 運用には同じ Loop を使えます。自動マージの実装は GitHub.com が対象です。
+GitHub.com では、独立した CI とマージ権限を持つ信頼された環境を用意すると、許可した作業ブランチから PR を自動で見つけ、独立検証に成功した候補をマージできます。[導入条件と実行コマンド](skills/autonomous-run/references/delivery.md)を参照してください。GitLab の MR 運用には同じ Loop を使えます。自動マージの実装は GitHub.com が対象です。
 
 選べる品質手法と理解のための図、ハーネス自身の状態遷移については [Loop の設計と図](docs/delivery-loop.md)を参照してください。
 
