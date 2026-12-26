@@ -15,7 +15,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       BASE_SHA: c5d60ab8e45a42453f0a59eb68e060db90d10a81
-      CANDIDATE_SHA: 04af9e690b17e4eaa21ff83b23e56c13097eeb02
+      CANDIDATE_SHA: 584818ab4369315e39426c0fb6981a90ffe18a2c
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Verify the immutable candidate
@@ -38,3 +38,27 @@ jobs:
             -f 'output[summary]=The candidate must add only pilot-result.txt, containing ready and one line feed.' \
             --jq '{id,name,head_sha,conclusion,app:.app.id}'
           [[ "$conclusion" == success ]]
+
+  merge:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      checks: read
+      pull-requests: read
+    env:
+      REPO: ${{ github.repository }}
+      CANDIDATE_SHA: 584818ab4369315e39426c0fb6981a90ffe18a2c
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: c070053e07da91341df03dd3369c718370865cbc
+          persist-credentials: false
+      - name: Merge only the verified head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 skills/autonomous-run/scripts/github_merge.py \
+            --repo "$REPO" --base pilot/merge-base --pr 4 --head "$CANDIDATE_SHA" \
+            --acceptance-check pilot-independent-acceptance --app-id 15368 \
+            --wait-seconds 60 --apply
