@@ -1,6 +1,6 @@
 ---
 name: autonomous-run
-description: Pursue coding and engineering tasks autonomously with quality-driven decisions, preserved contracts, understandable outcomes, and independent verification.
+description: Turn a software request into a verified repository change using quality attributes and existing contracts. Use for autonomous implementation, PR or MR delivery, and authorized automatic merge.
 ---
 
 # Autonomous run
@@ -15,3 +15,5 @@ Pursue the user's intended outcome within the host's instructions, permissions, 
 - Report the outcome, important decisions, verification evidence, and unresolved risks in terms the responsible human can understand. Reassess whether harness instructions and components add measurable value as models and environments change.
 
 Optional references when useful: [functional contract](references/functional-contract.md), [quality attribute scenario](references/quality-attribute.md), [architecture decision](references/architecture-decision.md), and [harness evaluation](references/harness-evaluation.md). Existing project sources take precedence; templates do not become new sources of truth unless explicitly adopted.
+
+For repository delivery use [the delivery loop](references/delivery.md). Choose [quality methods](references/quality-methods.md) when a design or verification risk warrants them, and create or update the [human understanding scaffold](references/understanding-scaffold.md) for changes that affect how the system is understood.
