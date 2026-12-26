@@ -1,0 +1,40 @@
+name: Pilot independent acceptance
+
+on:
+  push:
+    branches: [pilot/merge-verifier]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BASE_SHA: c5d60ab8e45a42453f0a59eb68e060db90d10a81
+      CANDIDATE_SHA: 04af9e690b17e4eaa21ff83b23e56c13097eeb02
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Verify the immutable candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$REPO/compare/$BASE_SHA...$CANDIDATE_SHA" --jq \
+            '[.files[] | {filename, status}]')
+          content=$(gh api "repos/$REPO/contents/pilot-result.txt?ref=$CANDIDATE_SHA" --jq \
+            '.content | @base64d | @base64')
+          conclusion=failure
+          if [[ "$files" == '[{"filename":"pilot-result.txt","status":"added"}]' && \
+                "$content" == 'cmVhZHkK' ]]; then
+            conclusion=success
+          fi
+          gh api "repos/$REPO/check-runs" --method POST \
+            -f name=pilot-independent-acceptance -f head_sha="$CANDIDATE_SHA" \
+            -f details_url="$RUN_URL" -f status=completed -f conclusion="$conclusion" \
+            -f 'output[title]=Pilot acceptance contract' \
+            -f 'output[summary]=The candidate must add only pilot-result.txt, containing ready and one line feed.' \
+            --jq '{id,name,head_sha,conclusion,app:.app.id}'
+          [[ "$conclusion" == success ]]
