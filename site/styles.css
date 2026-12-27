@@ -41,7 +41,7 @@ nav a { font-size: .875rem; padding-block: .25rem; }
   gap: clamp(2rem, 6vw, 6rem);
   padding-block: clamp(3rem, 8vw, 7rem);
 }
-h1 { font-size: clamp(3rem, 7.6vw, 6rem); line-height: 1.02; letter-spacing: -.055em; }
+h1 { font-size: clamp(2.25rem, 5.3vw, 4.6rem); line-height: 1.02; letter-spacing: -.045em; }
 .hero-copy p { max-width: 35ch; margin-block: 1.5rem 1.75rem; color: var(--muted); font-size: 1.075rem; }
 .button {
   display: inline-flex;
