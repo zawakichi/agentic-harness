@@ -17,6 +17,7 @@
         <a href="#contract">依頼</a>
         <a href="#results">結果の確認</a>
         <a href="#github">自動マージ</a>
+        <a href="#design">設計思想</a>
         <a href="#evidence">検証状況</a>
       </nav>
     </div>
@@ -126,6 +127,17 @@ claude --plugin-dir /path/to/agentic-harness</code></pre>
         <p>PR の Checks で、PR の最新コミットに対して、設定した発行元の必須チェックが成功しているかを見ます。マージ後は PR の状態、マージ先、マージ後のコミットを確認します。たとえば、対象リポジトリで PR #42 を確認するには次を実行します。</p>
         <pre><code>gh pr checks 42
 gh pr view 42</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="design" aria-labelledby="design-title">
+      <div class="section-intro">
+        <h2 id="design-title">設計思想</h2>
+      </div>
+      <div class="prose">
+        <p>変更の影響と求める品質に応じて、必要な確認を選びます。依頼するときは、変えたい動作と合格条件を伝えてください。リポジトリに既存の仕様や受入条件があれば、それらも判断の基準にします。</p>
+        <p>作業後は、利用者が確認の結果とその根拠、残っている確認を報告や PR でたどれるようにします。</p>
+        <p>重要な変更では、変更を作る作業と合否の判定を分けます。たとえば、独立した受入チェックを設定した GitHub.com のリポジトリでは、PR の Checks でその判定を確かめられます。</p>
       </div>
     </section>
 
