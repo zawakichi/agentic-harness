@@ -1,26 +1,8 @@
 # Agentic Harness
 
-Codex と Claude Code 向けの、品質属性に基づく自律作業 Plugin です。エージェントに具体的な工程を強制せず、仕様の正本・機能契約・独立検証・人間の理解可能性を守りながら、要求された品質を合理的なコストで実現することを目指します。
+Codex と Claude Code に、コード変更・テスト・プルリクエスト（PR）の作成をまとめて依頼できるプラグインです。変えたい動作と合格条件、許可する操作を伝え、作業報告や PR で変更と検証結果を確認します。GitHub.com の自動マージは、対象を事前に許可し、独立した CI と専用のマージ権限を設定した場合に使えます。
 
-## 設計と判断
-
-6 つの原則は Quality Attribute Driven、Semantic Integrity、Human Understandability、Agent Autonomy、Independent Verifiability、Evolution Adaptability です。適用方法、Plugin の事前条件・不変条件・事後条件、セキュリティ境界は [設計の正本](docs/design.md) にあります。作業指針の正本は [autonomous-run Skill](skills/autonomous-run/SKILL.md) です。導入先の既存仕様・受入基準・権限設定は置き換えません。
-
-参考実装から、品質シナリオ、機能契約、アーキテクチャ判断、ハーネス評価の様式と実行例を採用しました。QAW・ADD・ATAM・CBAM は必要に応じて利用し、全タスクに工程や文書の作成を強制しません。例は契約の説明用であり、本番の認可実装ではありません。
-
-既存の Skill と SessionStart Hook は両方維持しています。Hook は Skill の存在を知らせるだけで、制御・認可・検証を強制しません。参考実装の AGENTS.md や空のプロジェクト仕様を導入先へ自動配置しないのは、既存の正本や指示を重複・上書きしないためです。Hook と Skill の効果は未測定であり、[評価計画](docs/evaluation.md)に基づいて測定し、モデル進化時に見直します。
-
-## 自律デリバリー Loop
-
-[公開サイト](https://zawakichi.github.io/agentic-harness/)に、Loop の設計思想、外部から見た振る舞い、品質特性と検証状況をまとめています。
-
-Git リポジトリを対象に、ユーザーの目的を受入条件へ結び付け、エージェントが実装・検証して PR を作ります。たとえばインストール済みの Skill に「期限切れ注文の再試行を追加し、二重処理を防ぐことを検証。影響する状態遷移図を更新して PR を作成し、設定済みの条件を満たしたら自動マージ」と依頼できます。
-
-GitHub.com では、独立した CI とマージ権限を持つ信頼された環境を用意すると、許可した作業ブランチから PR を自動で見つけ、独立検証に成功した候補をマージできます。[導入条件と実行コマンド](skills/autonomous-run/references/delivery.md)を参照してください。GitLab の MR 運用には同じ Loop を使えます。自動マージの実装は GitHub.com が対象です。
-
-選べる品質手法と理解のための図、ハーネス自身の状態遷移については [Loop の設計と図](docs/delivery-loop.md)を参照してください。
-
-## インストール
+## 導入して Skill を呼び出す
 
 ### Codex
 
@@ -29,15 +11,36 @@ codex plugin marketplace add zawakichi/agentic-harness
 codex plugin add agentic-harness@agentic-harness
 ```
 
-clone 済みの場合は Marketplace の引数にローカルのリポジトリパスを使えます。Codex の Hook はホストの対応と信頼設定が必要です。Sandbox 内の Plugin 読み込みと Hook 実行は未検証です。
+変更対象のリポジトリで Codex を開き、入力欄で `$` を入力して `autonomous-run` を選びます。clone 済みの Plugin を使う場合は、`marketplace add` にローカルのリポジトリパスを渡せます。
 
 ### Claude Code
 
-clone 済みの Plugin を `claude --plugin-dir /path/to/agentic-harness` で読み込みます。`/agentic-harness:autonomous-run` で Skill を指定できます。実際のセッションでの Skill と Hook の実行は未検証です。
+Plugin を clone し、2 行目のパスを clone 先に置き換えて、変更対象のリポジトリで起動します。
+
+```sh
+git clone https://github.com/zawakichi/agentic-harness.git
+claude --plugin-dir /path/to/agentic-harness
+```
+
+入力欄で `/agentic-harness:autonomous-run` を指定します。
+
+任意の `SessionStart` Hook は、Skill の案内をセッション開始時に渡します。実行にはホストの対応と信頼設定、`python3` が必要です。[導入と Hook の詳細](https://zawakichi.github.io/agentic-harness/#install) · [autonomous-run Skill](skills/autonomous-run/SKILL.md)
+
+## 依頼と結果の確認
+
+対象リポジトリ、変えたい動作、合格条件、push や PR 作成など許可する操作を伝えます。既存の仕様や受入条件があればその場所も指定します。ホストとリポジトリの権限・承認手順が適用されます。[依頼と承認の詳細](https://zawakichi.github.io/agentic-harness/#contract)
+
+> 期限切れ注文を再試行できるようにし、同じ注文を 2 回再試行しても二重処理されないことをテストしてください。作業ブランチへの push と main 宛ての PR 作成まで許可します。マージは私が行います。
+
+作業報告や PR（GitLab では MR）で、変更内容、実行した検証と結果、残っている確認事項を見ます。PR を依頼した場合はリンクとマージ先も確認します。保留時は停止理由と、再開に必要な判断や権限を確認します。[完了・保留時の確認事項](https://zawakichi.github.io/agentic-harness/#results)
+
+## GitHub.com の自動マージ
+
+対象リポジトリ・マージ先・変更範囲を許可し、独立した受入チェックと発行元 GitHub App を必須とする Ruleset を設定します。検証とマージは信頼された実行環境から起動し、マージには Ruleset が適用される専用の権限を使います。設定と許可が済んだら、受入チェックに合格した PR の自動マージを依頼できます。[利用条件と PR の確認方法](https://zawakichi.github.io/agentic-harness/#github) · [設定手順と実行コマンド](skills/autonomous-run/references/delivery.md#automatic-handoff-on-githubcom)
 
 ## 検証
 
-Python 3.10 以上、uv と Bun を用意して次を実行します。Plugin の定義と Hook の出力を確認し、別途、参考実装の機能契約に対する小さな実行例を検証します。
+Python 3.10 以上、uv、Bun を用意します。最後のコマンドは Claude Code CLI で Plugin の定義を検証します。[CI の検証手順](.github/workflows/checks.yml)
 
 ```sh
 uv run --no-config --no-project --offline --no-python-downloads --python python3 -- python -m unittest discover -s tests -v
@@ -45,12 +48,10 @@ uv run --no-config --no-project --offline --no-python-downloads --python python3
 claude plugin validate .
 ```
 
-これらはホストへの Plugin 読み込み、モデルの行動、安全性や有効性の証明ではありません。独立した基準と比較実験の方法は [評価計画](docs/evaluation.md) を参照してください。
+公開テストは Plugin の定義、Hook の案内出力、PR の選定とマージ判定などを確認します。GitHub.com の検証用 PR では、チェック失敗時や古い候補でマージが止まり、合格した候補はマージされることと、作成済み PR の自動選定からマージまでを確認済みです。[検証状況とパイロットの記録](https://zawakichi.github.io/agentic-harness/#evidence)
 
-## 実行環境
+Plugin を読み込んだ実セッションでの依頼からマージまでの通し検証、Codex の Sandbox 内での読み込みと Hook 実行、Claude Code の実セッションでの Skill と Hook 実行は未検証です。Skill や Hook が作業成功率や介入時間に及ぼす効果は未測定です。[評価計画](docs/evaluation.md)
 
-Docker Sandboxes と static mode の MCP Gateway を利用する方針です。[導入手順と権限の境界](docs/docker-sandboxes.md)を参照してください。Skill と Hook は Sandbox、CI、承認、権限制御の代わりにはなりません。
+実行環境とリポジトリの運用資料は [Docker Sandboxes と MCP Gateway の導入・権限設定](docs/docker-sandboxes.md) · [依存・CI ポリシー](skills/autonomous-run/references/dependency-security.md) を参照してください。
 
-## CI と依存取得
-
-CI は Action を完全 SHA、uv と Bun を固定版で取得し、Python を uv 経由で実行します。ローカル依存にライフサイクルスクリプトを仕込んだ回帰テストで、Bun の frozen install がスクリプトを実行しないことと、ロック不一致を拒否することを確認します。依存追加時と認証情報を扱うジョブの運用方針は [依存・CI ポリシー](skills/autonomous-run/references/dependency-security.md) に記載しています。
+開発者向けの資料は [設計の正本](docs/design.md) と [Loop の設計と図](docs/delivery-loop.md) を参照してください。
