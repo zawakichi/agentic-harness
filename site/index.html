@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Agentic Harness の自律デリバリー Loop。設計原則、プロンプトからマージまでの外部仕様、品質特性と検証状況を公開します。">
-  <title>Agentic Harness — 自律デリバリー Loop</title>
+  <meta name="description" content="Agentic Harness の使い方。Codex と Claude Code への導入、変更の依頼、結果の確認、GitHub.com での自動マージの条件を説明します。">
+  <title>Agentic Harness の使い方</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -13,111 +13,141 @@
     <div class="wrap header-inner">
       <a class="brand" href="#main">Agentic Harness</a>
       <nav aria-label="ページ内ナビゲーション">
-        <a href="#principles">設計思想</a>
-        <a href="#contract">外部仕様</a>
-        <a href="#quality">品質特性</a>
+        <a href="#install">導入</a>
+        <a href="#contract">依頼</a>
+        <a href="#results">結果の確認</a>
+        <a href="#github">自動マージ</a>
         <a href="#evidence">検証状況</a>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="wrap">
+  <main id="main" class="wrap" tabindex="-1">
     <section class="hero" aria-labelledby="title">
-      <div class="hero-copy">
-        <h1 id="title">自律デリバリー<br>Loop</h1>
-        <p>利用者の意図を、独立した受入検証を経たリポジトリの変更へ。Codex と Claude Code の Plugin が作業を支え、許可された GitHub の変更を条件付きで自動マージします。</p>
-        <a class="button" href="#contract">外部仕様を読む <span aria-hidden="true">↓</span></a>
-        <a class="source" href="https://github.com/zawakichi/agentic-harness">GitHub リポジトリ</a>
-      </div>
-      <figure class="flow">
-        <figcaption>利用者の意図からマージまで</figcaption>
-        <ol>
-          <li><strong>利用者</strong><span>目的・受入条件・許可範囲</span></li>
-          <li><strong>実装エージェント</strong><span>変更・根拠・PR</span></li>
-          <li><strong>独立した検証環境</strong><span>固定した候補とベースに対する受入結果</span></li>
-          <li><strong>信頼されたマージ実行環境</strong><span>マージ結果、または停止理由</span></li>
-        </ol>
-      </figure>
+      <h1 id="title"><span>Agentic Harness</span> <span>の使い方</span></h1>
+      <p>Codex や Claude Code に、コードの変更からテスト、プルリクエスト（PR）の作成までをまとめて依頼できるプラグインです。</p>
+      <a class="button" href="#install">導入手順を見る <span aria-hidden="true">↓</span></a>
     </section>
 
-    <section class="section" id="principles" aria-labelledby="principles-title">
+    <section class="section" id="install" aria-labelledby="install-title">
       <div class="section-intro">
-        <h2 id="principles-title">設計思想</h2>
-        <p>求める品質を明らかにし、開発・運用・検証にかかる費用を踏まえて、必要な仕組みを選びます。</p>
+        <h2 id="install-title">導入して Skill を呼び出す</h2>
+        <p>対応するホストでプラグインを読み込み、変更したいリポジトリでセッションを開きます。</p>
       </div>
-      <dl class="principles">
-        <div><dt lang="en">Quality Attribute Driven</dt><dd>変更のリスクと品質シナリオを設計判断の起点にします。</dd></div>
-        <div><dt lang="en">Semantic Integrity</dt><dd>要求と契約の正本を特定し、事前条件・不変条件・事後条件を保ちます。</dd></div>
-        <div><dt lang="en">Human Understandability</dt><dd>振る舞い、判断理由、検証の根拠を人がたどれる形で残します。</dd></div>
-        <div><dt lang="en">Agent Autonomy</dt><dd>許可範囲の中で、手順、道具、設計や検証の進め方をエージェントが選びます。</dd></div>
-        <div><dt lang="en">Independent Verifiability</dt><dd>実装側から独立した受入基準と発行元によって、候補の合否を確かめます。</dd></div>
-        <div><dt lang="en">Evolution Adaptability</dt><dd>モデルや実行環境が変わったら構成要素の効果を比較し、維持・変更・削除を判断します。</dd></div>
-      </dl>
-      <p class="references"><a href="https://github.com/zawakichi/agentic-harness/blob/main/docs/design.md">設計の正本</a> <a href="https://github.com/zawakichi/agentic-harness/blob/main/skills/autonomous-run/references/quality-methods.md">QAW・ADD・ATAM・CBAM・Event-B などの選び方</a></p>
+      <div class="install-options">
+        <article>
+          <h3>Codex</h3>
+          <pre><code>codex plugin marketplace add zawakichi/agentic-harness
+codex plugin add agentic-harness@agentic-harness</code></pre>
+          <p>入力欄で <code>$</code> を入力し、候補から <code>autonomous-run</code> を選んで依頼を書きます。</p>
+        </article>
+        <article>
+          <h3>Claude Code</h3>
+          <p>Agentic Harness を clone します。2 行目のパスを clone した場所に合わせ、変更対象のリポジトリで実行します。</p>
+          <pre><code>git clone https://github.com/zawakichi/agentic-harness.git
+claude --plugin-dir /path/to/agentic-harness</code></pre>
+          <p>入力欄で <code>/agentic-harness:autonomous-run</code> を指定して依頼を書きます。</p>
+        </article>
+      </div>
+      <div class="prose">
+        <h3>セッション開始時の案内</h3>
+        <p><code>SessionStart</code> Hook が有効なら、セッション開始時に「自律的な開発作業には <code>autonomous-run</code> が使える」という案内がエージェントに渡ります。画面への表示はホストによります。</p>
+        <p>Hook を使うには、ホストが Hook に対応し、信頼設定で実行を許可していて、<code>python3</code> を呼び出せる必要があります。案内が表示されなくても、Skill を読み込めていれば上の方法で呼び出せます。</p>
+      </div>
     </section>
 
     <section class="section" id="contract" aria-labelledby="contract-title">
       <div class="section-intro">
-        <h2 id="contract-title">外部仕様</h2>
-        <p>利用者が与える入力、リポジトリで観測できる結果、そして結果にかかわらず守る条件です。</p>
+        <h2 id="contract-title">変更を依頼する</h2>
+        <p>対象のリポジトリ、変えたい動作、合格とする条件、許可する操作を伝えます。すでに仕様や受入条件がある場合は、その場所も指定できます。</p>
       </div>
-      <dl class="contract">
-        <div>
-          <dt>事前条件</dt>
-          <dd>利用者が目的、対象リポジトリ、許可範囲を示し、対応ホストが Plugin を読み込みます。自動マージには、許可済みの対象ブランチ・作業ブランチ・PR 作成者、独立した受入チェック、GitHub Ruleset、マージ用の権限を持つ実行環境を用意します。</dd>
-        </div>
-        <div>
-          <dt>不変条件</dt>
-          <dd>既存の仕様、機能契約、受入基準、権限を、許可された変更範囲に沿って扱います。検証側は候補とベースのコミットを特定し、マージ側は指定された候補と信頼された発行元の成功結果を照合します。権限とチェック発行の設定は候補の管理範囲から分けます。</dd>
-        </div>
-        <div>
-          <dt>正常時の事後条件</dt>
-          <dd>PR または MR から、変更、受入根拠、必要に応じて更新した図を確認できます。GitHub では許可と検証の条件を満たす場合に対象コミットをマージします。同じ候補がすでにマージ済みなら、その結果を返します。</dd>
-        </div>
-        <div>
-          <dt>候補なし・失敗・再試行</dt>
-          <dd>待機時間内に許可済み候補が見つからなければ候補なしで終了します。検証の不足・不合格、権限不足、候補やベースの更新があれば、マージせず理由を返します。コミットが変わった場合は対象を選び直し、再検証します。</dd>
-        </div>
-      </dl>
-      <p class="note">GitHub.com は自動マージの対象です。GitLab は MR までの進め方に対応し、自動マージのアダプターは未実装です。Skill と Hook が渡すのは作業指針です。権限、隔離、マージ条件の強制は、ホスト、独立 CI、リポジトリの設定が担います。</p>
-      <p class="references"><a href="https://github.com/zawakichi/agentic-harness/blob/main/skills/autonomous-run/references/delivery.md">デリバリー契約と導入条件</a> <a href="https://github.com/zawakichi/agentic-harness/blob/main/docs/delivery-loop.md">構成図と状態遷移</a></p>
+      <blockquote class="example">
+        <p>このリポジトリで、期限切れ注文を再試行できるようにしてください。同じ注文を 2 回再試行しても二重処理されないことをテストしてください。作業ブランチへの push と main 宛ての PR 作成まで許可します。マージは私が行います。</p>
+      </blockquote>
+      <div class="prose">
+        <h3>途中で判断や承認が必要になるとき</h3>
+        <p>たとえば、どの注文を再試行の対象に含めるかで結果が変わり、既存の仕様から決められない場合は、エージェントが判断を求めます。push などに承認が必要な場合は、ホストの承認手順に従います。</p>
+        <p>承認待ちでも、許可済みの調査やテストは進められます。既存の仕様・受入条件と、ホストやリポジトリに設定した権限は引き続き適用されます。</p>
+      </div>
     </section>
 
-    <section class="section" id="quality" aria-labelledby="quality-title">
+    <section class="section" id="results" aria-labelledby="results-title">
       <div class="section-intro">
-        <h2 id="quality-title">品質特性</h2>
-        <p>品質を何で判断するかを定めます。下記の測定項目は比較評価に使う指標です。閾値は導入先の受入条件に合わせます。</p>
+        <h2 id="results-title">完了・保留時に確認すること</h2>
       </div>
       <dl class="contract">
-        <div><dt>仕様と契約の保持</dt><dd>独立した受入成功率、契約違反、受入後に見つかった欠陥を記録します。</dd></div>
-        <div><dt>検証可能性と権限の分離</dt><dd>結果を候補 SHA と発行元へたどれるか、検証失敗や古い候補でマージが止まるかを確認します。</dd></div>
-        <div><dt>人間による理解可能性</dt><dd>第三者が変更後の振る舞い、理由、残存リスクを説明できるかを採点します。変更に応じて DDD ドメインモデル、Context Map、C4、状態機械などを使います。</dd></div>
-        <div><dt>自律性と運用コスト</dt><dd>許可範囲のタスクで、人が介入した時間、経過時間、推論費用を記録します。</dd></div>
-        <div><dt>変更への適応</dt><dd>同じ条件で標準構成、Skill のみ、Skill と Hook を比較します。モデル更新後にも測り直せるよう、環境と採点基準を記録します。</dd></div>
+        <div>
+          <dt>依頼したところまで進んだ</dt>
+          <dd>報告や PR（GitLab では MR）で、変更内容、実行した確認と結果、残っている確認を見ます。PR 作成まで依頼した場合は、リンクと対象ブランチも確認します。</dd>
+        </div>
+        <div>
+          <dt>作業が止まった</dt>
+          <dd>できたところまでの変更、実行済みの確認、停止理由、再開に必要な判断や権限を報告します。PR があればそこから確認し、まだなければ報告にある変更や検証結果を確認します。</dd>
+        </div>
       </dl>
-      <p class="references"><a href="https://github.com/zawakichi/agentic-harness/blob/main/docs/evaluation.md">評価計画</a> <a href="https://github.com/zawakichi/agentic-harness/blob/main/skills/autonomous-run/references/understanding-scaffold.md">理解を支える図の選び方</a></p>
+    </section>
+
+    <section class="section" id="github" aria-labelledby="github-title">
+      <div class="section-intro">
+        <h2 id="github-title">GitHub.com で独立確認と自動マージを使う</h2>
+        <p>導入先で設定済みなら、「受入チェックが通ったら、この PR を main に自動マージしてください」と依頼できます。自動マージは GitHub.com に対応しています。GitLab では MR の作成・検証結果の報告までを依頼できます。</p>
+      </div>
+
+      <div class="prose">
+        <h3>事前に必要な設定</h3>
+        <ul>
+          <li>対象リポジトリ、マージ先と変更範囲を事前に許可します。PR の自動選定も使う場合は、同じリポジトリ内の作業ブランチと PR 作成者の数値 ID を登録し、そのブランチへの書き込みを制限します。</li>
+          <li>変更を作る側が受入基準やチェック発行の設定を変えられない CI を用意します。対象ブランチの GitHub Ruleset で、PR 経由、最新のベースに対する必須チェックの成功、各チェックの発行元 GitHub App を指定します。チェックは候補コミットに紐づく Check Runs として発行します。</li>
+          <li>信頼できる実行環境から検証とマージを起動します。マージ操作には変更を作るエージェントと別の専用権限を使い、その権限にも Ruleset を適用します。対象ブランチでは PR を直接 squash merge できる必要があります。merge queue が必須のブランチでは自動マージを使えません。</li>
+        </ul>
+        <p>同梱のコマンドを実行する環境には、Python 3.10 以上、uv、認証済みの <code>gh</code> が必要です。</p>
+      </div>
+
+      <div class="prose">
+        <h3>PR と実行結果に出る状態</h3>
+        <dl class="contract">
+          <div>
+            <dt>対象が見つかった・まだない</dt>
+            <dd>自動選定では、開いている PR のうち、ドラフトではなく条件に合うものが見つかると <code>selected</code> と PR 番号、候補とベースのコミット ID が返ります。照会を終えても候補が見つからなければ <code>idle</code> になります。</dd>
+          </div>
+          <div>
+            <dt>マージできる・マージされた</dt>
+            <dd>マージ用コマンドを <code>--apply</code> なしで実行すると、条件を満たす場合に <code>eligible</code> が返ります。マージを実行して成功すると PR がマージ済みになり、<code>merged</code> とマージ後のコミット ID が返ります。同じ候補で再実行すると <code>already_merged</code> が返ります。</dd>
+          </div>
+          <div>
+            <dt>条件を満たさなかった</dt>
+            <dd>必須チェックの失敗・待ち時間切れや権限不足などでは、マージせず <code>blocked</code> と理由を返します。確認した候補やベースが変わった場合は、最新の組み合わせで検証し直します。</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="prose">
+        <h3>利用者が見るところ</h3>
+        <p>PR の Checks で、PR の最新コミットに対して、設定した発行元の必須チェックが成功しているかを見ます。マージ後は PR の状態、マージ先、マージ後のコミットを確認します。たとえば、対象リポジトリで PR #42 を確認するには次を実行します。</p>
+        <pre><code>gh pr checks 42
+gh pr view 42</code></pre>
+      </div>
     </section>
 
     <section class="section" id="evidence" aria-labelledby="evidence-title">
-      <div class="section-intro"><h2 id="evidence-title">検証状況</h2></div>
-      <div class="evidence">
-        <article>
-          <h3>GitHub パイロットで確認済み</h3>
-          <p>検証用ブランチで、独立チェックの失敗と古い候補 SHA を拒否し、成功した候補を自動マージしました。別のパイロットでは、既に作成された PR を番号や SHA の手渡しなしで発見し、検証からマージまで進めました。</p>
-          <p class="references"><a href="https://github.com/zawakichi/agentic-harness/pull/4">マージ判定の記録</a> <a href="https://github.com/zawakichi/agentic-harness/pull/5">自動引き渡しの記録</a></p>
-        </article>
-        <article>
-          <h3>未検証・未測定</h3>
-          <p>Plugin を読み込んだ実セッションで、プロンプトからマージまで通す確認は残っています。Skill や Hook が成功率、介入時間、費用をどの程度改善するかも未測定です。</p>
-          <p class="references"><a href="https://github.com/zawakichi/agentic-harness/blob/main/README.md">対応環境と検証範囲</a></p>
-        </article>
+      <div class="section-intro">
+        <h2 id="evidence-title">どこまで確認できているか</h2>
+      </div>
+      <div class="prose">
+        <p>公開テストでは、プラグイン定義、起動時の案内の出力、GitHub の PR 選定とマージ判定を確認しています。GitHub.com の検証用 PR では、チェック失敗や古い候補でマージが止まり、合格した候補がマージされることと、作成済みの PR を自動で選んでマージできることを確認しました。</p>
+        <p>プラグインを読み込んだ実セッションで、依頼からマージまで通す検証は残っています。Codex のサンドボックス内での読み込みと Hook 実行、Claude Code の実セッションでの Skill と Hook 実行も未検証です。Skill や Hook による作業成功率や介入時間の改善は未測定です。</p>
+        <ul class="references">
+          <li><a href="https://github.com/zawakichi/agentic-harness">GitHub リポジトリと README</a></li>
+          <li><a href="https://github.com/zawakichi/agentic-harness/blob/main/skills/autonomous-run/references/delivery.md#automatic-handoff-on-githubcom">GitHub の設定手順と実行コマンド</a></li>
+          <li><a href="https://github.com/zawakichi/agentic-harness/pull/4">チェックの合否とマージの記録（PR #4）</a></li>
+          <li><a href="https://github.com/zawakichi/agentic-harness/pull/5">PR の自動選定とマージの記録（PR #5）</a></li>
+        </ul>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="wrap">
-      <p>このページは公開用の概要です。設計判断と運用上の契約は、各節から参照するリポジトリの文書を正本とします。</p>
       <a href="#main">ページ上部へ戻る <span aria-hidden="true">↑</span></a>
     </div>
   </footer>
