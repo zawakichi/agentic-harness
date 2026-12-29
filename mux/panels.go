@@ -17,36 +17,49 @@ type panelPane struct {
 }
 
 type panelView struct {
-	work            []panelPane
-	brief           string
-	width, height   int
-	visible, marked bool
+	work                 []panelPane
+	brief                string
+	window, chiefSession string
+	width, height        int
+	visible, marked      bool
+}
+
+const agentPaneFormat = "#{pane_id}\t#{@amux_panel}\t#{pane_index}\t#{pane_pid}\t#{pane_active}\t#{pane_dead}\t#{@harness_mux_role}"
+
+func parseAgentPane(fields []string, command string) panelPane {
+	pid, _ := strconv.Atoi(fields[3])
+	return panelPane{
+		id: fields[0], index: fields[2], pid: pid, active: fields[4] == "1", dead: fields[5] == "1",
+		chief: sessionIDPattern.MatchString(fields[6]), command: command,
+	}
 }
 
 func (e engine) panelView(paneID string) (panelView, error) {
-	const format = "#{pane_id}\t#{@amux_panel}\t#{pane_index}\t#{pane_pid}\t#{pane_active}\t#{pane_dead}\t#{@harness_mux_role}\t#{pane_width}\t#{pane_height}\t#{window_active_sessions}\t#{@amux_brief}\t#{pane_current_command}\t#{pane_current_path}"
+	const format = agentPaneFormat + "\t#{window_id}\t#{pane_width}\t#{pane_height}\t#{window_active_sessions}\t#{@amux_brief}\t#{pane_current_command}\t#{pane_current_path}"
 	output, err := e.command("list-panes", "-t", paneID, "-F", format)
 	if err != nil {
 		return panelView{}, err
 	}
 	var view panelView
 	for _, line := range strings.Split(output, "\n") {
-		fields := strings.SplitN(line, "\t", 13)
-		if len(fields) != 13 || !paneIDPattern.MatchString(fields[0]) {
+		fields := strings.SplitN(line, "\t", 14)
+		if len(fields) != 14 || !paneIDPattern.MatchString(fields[0]) {
 			continue
 		}
 		if fields[0] == paneID {
-			view.width, _ = strconv.Atoi(fields[7])
-			view.height, _ = strconv.Atoi(fields[8])
-			view.visible = fields[9] != "0"
+			view.window = fields[7]
+			view.width, _ = strconv.Atoi(fields[8])
+			view.height, _ = strconv.Atoi(fields[9])
+			view.visible = fields[10] != "0"
 			view.marked = fields[1] != ""
-			view.brief = fields[10]
+			view.brief = fields[11]
 		} else if fields[1] == "" {
-			pid, _ := strconv.Atoi(fields[3])
-			view.work = append(view.work, panelPane{
-				id: fields[0], index: fields[2], pid: pid, active: fields[4] == "1", dead: fields[5] == "1",
-				chief: sessionIDPattern.MatchString(fields[6]), command: fields[11], path: fields[12],
-			})
+			pane := parseAgentPane(fields, fields[12])
+			pane.path = fields[13]
+			view.work = append(view.work, pane)
+			if pane.chief {
+				view.chiefSession = fields[6]
+			}
 		}
 	}
 	return view, nil
@@ -75,8 +88,16 @@ func runPanel(socket, side string) error {
 		if view.visible && view.marked {
 			frame := panelFrame{width: view.width, height: view.height}
 			if side == agentsPanel {
-				processes, err := scanProcesses()
-				renderAgents(&frame, windowAgents(view.work, processes), err != nil)
+				processes, scanErr := scanProcesses()
+				tree := indexAgentProcesses(processes)
+				agents := tree.windowAgents(view.work)
+				if view.chiefSession != "" {
+					windows, err := e.workerWindows(view.chiefSession, view.window, tree)
+					// Reserve rows for the local list when the overview can still show a window.
+					localRows := min(3+len(agents), max(0, frame.height-5))
+					renderWorkers(&frame, windows, frame.height-localRows, scanErr != nil, err != nil)
+				}
+				renderAgents(&frame, agents, scanErr != nil)
 			} else {
 				pane := currentWork(view.work, workID)
 				workID = pane.id
@@ -131,7 +152,6 @@ type panelLine struct{ text, style string }
 type panelFrame struct {
 	width, height int
 	lines         []panelLine
-	art           bool
 }
 
 func (f *panelFrame) line(style, text string) {
@@ -139,8 +159,12 @@ func (f *panelFrame) line(style, text string) {
 }
 
 func (f *panelFrame) header(label string) {
-	f.line(blockBG+textFG+"\x1b[1m", label)
+	f.heading(label)
 	f.line(dimFG, "")
+}
+
+func (f *panelFrame) heading(label string) {
+	f.line(blockBG+textFG+"\x1b[1m", label)
 }
 
 func (f *panelFrame) screen() string {
@@ -151,9 +175,6 @@ func (f *panelFrame) screen() string {
 			break
 		}
 		fmt.Fprintf(&screen, "\x1b[%d;1H\x1b[0m%s%s%s\x1b[K", i+1, panelBG, line.style, fitLine(" "+line.text, f.width-1))
-	}
-	if f.art {
-		f.drawObservationHut(&screen)
 	}
 	screen.WriteString("\x1b[0m")
 	return screen.String()
@@ -258,7 +279,6 @@ func renderContext(f *panelFrame, pane panelPane, brief workBrief, git workGit, 
 			}
 		}
 	}
-	f.art = true
 }
 
 func (f *panelFrame) field(label, value, style string) {
@@ -279,36 +299,5 @@ func (f *panelFrame) field(label, value, style string) {
 		}
 		f.line(style, line)
 		value = strings.TrimLeftFunc(remainder, unicode.IsSpace)
-	}
-}
-
-func (f *panelFrame) drawObservationHut(screen *strings.Builder) {
-	// A lit riverside hut and its reflection, two pixels per terminal row.
-	pixels := [...]string{
-		"000000000000000000",
-		"000040000000000000",
-		"000000003000000200",
-		"000000033300030000",
-		"000000333330020000",
-		"000003333333020000",
-		"000000225220020000",
-		"001111225221111100",
-		"111111222221111111",
-		"000200006000020000",
-		"000000066000000000",
-		"002200002000000220",
-	}
-	colors := [...]string{nightRGB, "24;39;49", "37;56;68", "69;95;107", "115;155;158", lightRGB, "87;112;104"}
-	width, height := len(pixels[0]), len(pixels)/2
-	if f.width < width+2 || f.height < len(f.lines)+height+2 {
-		return
-	}
-	for row := 0; row < height; row++ {
-		fmt.Fprintf(screen, "\x1b[%d;%dH", f.height-height+row, (f.width-width)/2+1)
-		for col := 0; col < width; col++ {
-			top := colors[pixels[row*2][col]-'0']
-			bottom := colors[pixels[row*2+1][col]-'0']
-			fmt.Fprintf(screen, "\x1b[38;2;%sm\x1b[48;2;%sm▀", top, bottom)
-		}
 	}
 }

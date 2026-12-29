@@ -96,52 +96,67 @@ func processAgent(command string, args []string) string {
 	return ""
 }
 
-func windowAgents(panes []panelPane, processes []agentProcess) []agentEntry {
-	byParent := make(map[int][]agentProcess)
-	byPID := make(map[int]agentProcess, len(processes))
-	for _, process := range processes {
-		byPID[process.pid] = process
-		byParent[process.parent] = append(byParent[process.parent], process)
+type agentProcessTree struct {
+	byParent map[int][]agentProcess
+	byPID    map[int]agentProcess
+}
+
+func indexAgentProcesses(processes []agentProcess) agentProcessTree {
+	tree := agentProcessTree{
+		byParent: make(map[int][]agentProcess),
+		byPID:    make(map[int]agentProcess, len(processes)),
 	}
+	for _, process := range processes {
+		tree.byPID[process.pid] = process
+		tree.byParent[process.parent] = append(tree.byParent[process.parent], process)
+	}
+	return tree
+}
+
+func (tree agentProcessTree) windowAgents(panes []panelPane) []agentEntry {
 	var entries []agentEntry
 	for _, pane := range panes {
-		if pane.dead {
-			if pane.chief {
-				entries = append(entries, agentEntry{name: "Chief", index: pane.index, chief: true, exited: true})
+		entries = tree.appendPaneAgents(entries, pane)
+	}
+	return entries
+}
+
+func (tree agentProcessTree) appendPaneAgents(entries []agentEntry, pane panelPane) []agentEntry {
+	if pane.dead {
+		if pane.chief {
+			entries = append(entries, agentEntry{name: "Chief", index: pane.index, chief: true, exited: true})
+		}
+		return entries
+	}
+	names := make(map[string]bool)
+	if name := namedAgent(pane.command); name != "" {
+		names[name] = true
+	}
+	if root, exists := tree.byPID[pane.pid]; exists {
+		queue := []agentProcess{root}
+		visited := make(map[int]bool)
+		for len(queue) > 0 {
+			process := queue[0]
+			queue = queue[1:]
+			if visited[process.pid] {
+				continue
 			}
-			continue
-		}
-		names := make(map[string]bool)
-		if name := namedAgent(pane.command); name != "" {
-			names[name] = true
-		}
-		if root, exists := byPID[pane.pid]; exists {
-			queue := []agentProcess{root}
-			visited := make(map[int]bool)
-			for len(queue) > 0 {
-				process := queue[0]
-				queue = queue[1:]
-				if visited[process.pid] {
-					continue
-				}
-				visited[process.pid] = true
-				if process.name != "" {
-					names[process.name] = true
-				}
-				queue = append(queue, byParent[process.pid]...)
+			if process.name != "" {
+				names[process.name] = true
 			}
+			queue = append(queue, tree.byParent[process.pid]...)
 		}
-		if len(names) == 0 && pane.chief {
-			names["Chief"] = true
-		}
-		ordered := make([]string, 0, len(names))
-		for name := range names {
-			ordered = append(ordered, name)
-		}
-		sort.Strings(ordered)
-		for _, name := range ordered {
-			entries = append(entries, agentEntry{name: name, index: pane.index, chief: pane.chief})
-		}
+	}
+	if len(names) == 0 && pane.chief {
+		names["Chief"] = true
+	}
+	ordered := make([]string, 0, len(names))
+	for name := range names {
+		ordered = append(ordered, name)
+	}
+	sort.Strings(ordered)
+	for _, name := range ordered {
+		entries = append(entries, agentEntry{name: name, index: pane.index, chief: pane.chief})
 	}
 	return entries
 }

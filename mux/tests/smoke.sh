@@ -159,7 +159,7 @@ await_workspace_windows() {
 
 # Use a fresh server to verify the default profile independently of the legacy one.
 for agent in codex claude; do
-    printf '#!/bin/sh\nsleep 60\n' > "$root/$agent"
+    printf '#!/bin/sh\nIFS= read -r line\n' > "$root/$agent"
     chmod +x "$root/$agent"
 done
 workspace_call up -d workspace
@@ -197,7 +197,7 @@ await_workspace "$second_window"
 # A theme upgrade must refresh the sidebar without respawning the work pane.
 work_pid=$(workspace_call tmux display-message -p -t "$second_work" '#{pane_pid}')
 sidebar_pid=$(workspace_call tmux display-message -p -t "$second_agents" '#{pane_pid}')
-workspace_call tmux set-option -p -t "$second_agents" @amux_panel_revision old
+workspace_call tmux set-option -p -t "$second_agents" @amux_panel_revision 3
 workspace_call tmux set-option -g @amux_appearance old
 workspace_call tmux set-option -g status-left 'old theme'
 workspace_call tmux set-option -g status-bg red
@@ -221,12 +221,28 @@ if workspace_call brief -t "$first_window" | grep -F 'review pane'; then
     exit 1
 fi
 context=$(workspace_call tmux list-panes -t "$second_window" -F '#{?#{==:#{@amux_panel},context},#{pane_id},}' | sed '/^$/d')
+workspace_call tmux resize-window -t "$second_window" -x 120 -y 40
 await_agent "$context" '作業票'
 await_agent "$context" 'review pane'
 await_agent "$context" 'patch docs'
 await_agent "$context" 'need review'
 workspace_call brief -t "$second_window" check -label 'local smoke' -- /bin/sh -c 'printf verified' | grep -F verified >/dev/null
 await_agent "$context" '成功'
+if workspace_call tmux capture-pane -p -t "$context" | grep -F '▀'; then
+    exit 1
+fi
+
+# An older context pane is refreshed on its own, retaining the work card.
+context_pid=$(workspace_call tmux display-message -p -t "$context" '#{pane_pid}')
+sidebar_pid=$(workspace_call tmux display-message -p -t "$second_agents" '#{pane_pid}')
+workspace_call tmux set-option -p -t "$context" @amux_panel_revision 3
+workspace_call up -d workspace
+await_workspace "$second_window"
+[ "$(workspace_call tmux display-message -p -t "$context" '#{pane_pid}')" != "$context_pid" ]
+[ "$(workspace_call tmux display-message -p -t "$second_agents" '#{pane_pid}')" = "$sidebar_pid" ]
+[ "$(workspace_call tmux display-message -p -t "$second_work" '#{pane_pid}')" = "$work_pid" ]
+await_agent "$context" 'review pane'
+await_agent "$context" 'local smoke'
 status=0
 workspace_call brief -t "$second_window" check -label 'failing check' -- /bin/sh -c 'exit 7' || status=$?
 [ "$status" = 7 ]
@@ -255,6 +271,70 @@ start_workspace_chief() {
     await_workspace "$chief_window"
 }
 start_workspace_chief
+
+# The Chief tracks live agents in other windows and reads their current cards.
+chief_agents=$(agent_list_pane "$chief_window")
+workspace_call tmux resize-window -t "$chief_window" -x 120 -y 30
+workspace_call tmux select-window -t "$chief_window"
+await_agent "$chief_agents" '担当 1 件'
+await_agent "$chief_agents" Chief
+workspace_call tmux rename-window -t "$first_window" '実装班'
+first_index=$(workspace_call tmux display-message -p -t "$first_window" '#{window_index}')
+workspace_call brief -t "$first_window" --task '日本語で検証する'
+await_agent "$chief_agents" "$first_index: 実装班"
+await_agent "$chief_agents" '依頼 日本語で検証する'
+
+worker_window=$(workspace_call tmux new-window -dP -F '#{window_id}' -t '=workspace:' -n '調査班')
+await_workspace "$worker_window"
+worker_pane=$(workspace_call tmux display-message -p -t "$worker_window" '#{pane_id}')
+extra_pane=$(workspace_call tmux split-window -vdP -F '#{pane_id}' -t "$worker_pane")
+shell_window=$(workspace_call tmux new-window -dP -F '#{window_id}' -t '=workspace:' -n shell-only)
+await_workspace "$shell_window"
+workspace_call up -d elsewhere
+elsewhere_pane=$(workspace_call tmux display-message -p -t '=elsewhere:' '#{pane_id}')
+for target in "$worker_pane" "$extra_pane" "$elsewhere_pane"; do
+    workspace_call tmux send-keys -t "$target" -l "'$root/claude'"
+    workspace_call tmux send-keys -t "$target" Enter
+done
+await_agent "$(agent_list_pane '=elsewhere:')" 'Claude Code'
+await_agent "$chief_agents" '担当 3 件'
+worker_index=$(workspace_call tmux display-message -p -t "$worker_window" '#{window_index}')
+await_agent "$chief_agents" "$worker_index: 調査班"
+await_agent "$chief_agents" '依頼未登録'
+for target in "$worker_pane" "$extra_pane"; do
+    index=$(workspace_call tmux display-message -p -t "$target" '#{pane_index}')
+    await_agent "$chief_agents" "P$index Claude Code"
+done
+
+workspace_call tmux resize-window -t "$chief_window" -x 76 -y 15
+workspace_call brief -t "$worker_window" --task '短い依頼'
+await_agent "$chief_agents" '依頼 短い依頼'
+if workspace_call tmux capture-pane -p -t "$chief_agents" | grep -E '依頼未登録|shell-only'; then
+    exit 1
+fi
+workspace_call tmux resize-window -t "$chief_window" -x 76 -y 7
+await_agent "$chief_agents" 'ほか 2 件'
+workspace_call tmux resize-window -t "$chief_window" -x 76 -y 15
+workspace_call tmux send-keys -t "$extra_pane" done Enter
+await_agent "$chief_agents" '担当 2 件'
+# Only the agent exited, so the shell and the window are still available.
+[ "$(workspace_call tmux display-message -p -t "$extra_pane" '#{pane_dead}')" = 0 ]
+workspace_call tmux kill-window -t "$worker_window"
+await_agent "$chief_agents" '担当 1 件'
+if workspace_call tmux capture-pane -p -t "$chief_agents" | grep -E '調査班|Claude Code'; then
+    exit 1
+fi
+# A linked window counts at the index it has in the Chief's session.
+workspace_call tmux link-window -d -s '=elsewhere:' -t '=workspace:9'
+await_agent "$chief_agents" '担当 2 件'
+elsewhere_name=$(workspace_call tmux display-message -p -t '=elsewhere:' '#{window_name}')
+await_agent "$chief_agents" "9: $elsewhere_name"
+workspace_call tmux unlink-window -t '=workspace:9'
+await_agent "$chief_agents" '担当 1 件'
+workspace_call tmux send-keys -t "$first_work" done Enter
+await_agent "$chief_agents" '担当 0 件'
+workspace_call tmux kill-window -t "$shell_window"
+workspace_call tmux kill-session -t '=elsewhere'
 workspace_call tmux send-keys -t "$chief_pane" done Enter
 await_workspace_windows "$first_window"
 [ "$(workspace_call tmux display-message -p -t '=workspace:' '#{E:@harness_mux_chief_format}')" = '' ]
@@ -264,7 +344,21 @@ await_workspace "$first_window"
 start_workspace_chief
 shared_worker=$(workspace_call tmux split-window -vdP -t "$chief_pane" -F '#{pane_id}')
 workspace_call tmux select-pane -t "$shared_worker"
+workspace_call tmux send-keys -t "$shared_worker" -l "'$root/claude'"
+workspace_call tmux send-keys -t "$shared_worker" Enter
+workspace_call tmux select-window -t "$chief_window"
+chief_agents=$(agent_list_pane "$chief_window")
+await_agent "$chief_agents" 'Claude Code'
+await_agent "$chief_agents" '担当 0 件'
 workspace_call tmux send-keys -t "$chief_pane" done Enter
 await_workspace "$chief_window"
 [ "$(workspace_call tmux display-message -p -t "$chief_window" '#{pane_id}')" = "$shared_worker" ]
-printf '%s\n' 'amux smoke passed'
+await_agent "$chief_agents" 'エージェント'
+for _ in $(seq 1 80); do
+    if ! workspace_call tmux capture-pane -p -t "$chief_agents" | grep -Fq '担当'; then
+        printf '%s\n' 'amux smoke passed'
+        exit 0
+    fi
+    sleep 0.1
+done
+exit 1

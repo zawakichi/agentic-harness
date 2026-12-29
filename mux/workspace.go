@@ -15,10 +15,19 @@ var workspaceStyle string
 var windowIDPattern = regexp.MustCompile(`^@[0-9]+$`)
 
 const (
-	agentsPanel       = "agents"
-	contextPanel      = "context"
-	workspaceRevision = "3"
+	agentsPanel          = "agents"
+	contextPanel         = "context"
+	workspaceRevision    = "3"
+	agentsPanelRevision  = "4"
+	contextPanelRevision = "4"
 )
+
+func panelRevision(panel string) string {
+	if panel == contextPanel {
+		return contextPanelRevision
+	}
+	return agentsPanelRevision
+}
 
 func workspaceConfig() string {
 	return workspaceStyle + "\nset -g @amux_appearance " + workspaceRevision + "\n"
@@ -136,7 +145,7 @@ func (e engine) layoutWindow(window, executable string) error {
 		}
 		if fields[1] == agentsPanel || fields[1] == contextPanel {
 			panels[fields[1]] = true
-			if fields[4] != workspaceRevision || fields[5] == "1" {
+			if fields[4] != panelRevision(fields[1]) || fields[5] == "1" {
 				if err := e.reloadPanel(fields[0], executable, fields[1]); err != nil {
 					return err
 				}
@@ -180,7 +189,7 @@ func (e engine) splitPanel(anchor, executable, panel, flags string, width int) (
 	}
 	_, err = e.command("set-option", "-p", "-t", pane, "remain-on-exit", "off", ";",
 		"set-option", "-p", "-t", pane, "@amux_panel", panel, ";",
-		"set-option", "-p", "-t", pane, "@amux_panel_revision", workspaceRevision, ";", "select-pane", "-d", "-t", pane)
+		"set-option", "-p", "-t", pane, "@amux_panel_revision", panelRevision(panel), ";", "select-pane", "-d", "-t", pane)
 	if err != nil {
 		_, _ = e.command("kill-pane", "-t", pane)
 	}
@@ -189,6 +198,6 @@ func (e engine) splitPanel(anchor, executable, panel, flags string, width int) (
 
 func (e engine) reloadPanel(pane, executable, panel string) error {
 	_, err := e.command("respawn-pane", "-k", "-t", pane, "--", tmuxArgument(executable), "__panel", e.socket, panel, ";",
-		"set-option", "-p", "-t", pane, "@amux_panel_revision", workspaceRevision, ";", "select-pane", "-d", "-t", pane)
+		"set-option", "-p", "-t", pane, "@amux_panel_revision", panelRevision(panel), ";", "select-pane", "-d", "-t", pane)
 	return err
 }
