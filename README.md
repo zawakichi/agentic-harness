@@ -48,7 +48,7 @@ uv run --no-config --no-project --offline --no-python-downloads --python python3
 claude plugin validate .
 ```
 
-公開テストは Plugin の定義、Hook の案内出力、PR の選定とマージ判定などを確認します。GitHub.com の検証用 PR では、チェック失敗時や古い候補でマージが止まり、合格した候補はマージされることと、作成済み PR の自動選定からマージまでを確認済みです。[検証状況とパイロットの記録](https://zawakichi.github.io/agentic-harness/#evidence)
+公開テストは Plugin の定義、Hook の案内出力、PR の選定とマージ判定などを確認します。GitHub.com の検証用 PR では、チェック失敗時や古い候補でマージが止まり、合格した候補はマージされることと、作成済み PR の自動選定からマージまでを確認済みです。[検証状況とパイロットの記録](https://github.com/zawakichi/agentic-harness/blob/main/docs/delivery-loop.md#githubcom-%E3%81%A7%E3%81%AE%E5%AE%9F%E8%A1%8C%E8%A8%98%E9%8C%B2)
 
 Plugin を読み込んだ実セッションでの依頼からマージまでの通し検証、Codex の Sandbox 内での読み込みと Hook 実行、Claude Code の実セッションでの Skill と Hook 実行は未検証です。Skill や Hook が作業成功率や介入時間に及ぼす効果は未測定です。[評価計画](docs/evaluation.md)
 

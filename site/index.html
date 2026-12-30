@@ -18,7 +18,6 @@
         <a href="#results">結果の確認</a>
         <a href="#github">自動マージ</a>
         <a href="#design">設計思想</a>
-        <a href="#evidence">検証状況</a>
       </nav>
     </div>
   </header>
@@ -134,27 +133,32 @@ gh pr view 42</code></pre>
       <div class="section-intro">
         <h2 id="design-title">設計思想</h2>
       </div>
-      <div class="prose">
-        <p>変更の影響と求める品質に応じて、必要な確認を選びます。依頼するときは、変えたい動作と合格条件を伝えてください。リポジトリに既存の仕様や受入条件があれば、それらも判断の基準にします。</p>
-        <p>作業後は、利用者が確認の結果とその根拠、残っている確認を報告や PR でたどれるようにします。</p>
-        <p>重要な変更では、変更を作る作業と合否の判定を分けます。たとえば、独立した受入チェックを設定した GitHub.com のリポジトリでは、PR の Checks でその判定を確かめられます。</p>
-      </div>
-    </section>
-
-    <section class="section" id="evidence" aria-labelledby="evidence-title">
-      <div class="section-intro">
-        <h2 id="evidence-title">どこまで確認できているか</h2>
-      </div>
-      <div class="prose">
-        <p>公開テストでは、プラグイン定義、起動時の案内の出力、GitHub の PR 選定とマージ判定を確認しています。GitHub.com の検証用 PR では、チェック失敗や古い候補でマージが止まり、合格した候補がマージされることと、作成済みの PR を自動で選んでマージできることを確認しました。</p>
-        <p>プラグインを読み込んだ実セッションで、依頼からマージまで通す検証は残っています。Codex のサンドボックス内での読み込みと Hook 実行、Claude Code の実セッションでの Skill と Hook 実行も未検証です。Skill や Hook による作業成功率や介入時間の改善は未測定です。</p>
-        <ul class="references">
-          <li><a href="https://github.com/zawakichi/agentic-harness">GitHub リポジトリと README</a></li>
-          <li><a href="https://github.com/zawakichi/agentic-harness/blob/main/skills/autonomous-run/references/delivery.md#automatic-handoff-on-githubcom">GitHub の設定手順と実行コマンド</a></li>
-          <li><a href="https://github.com/zawakichi/agentic-harness/pull/4">チェックの合否とマージの記録（PR #4）</a></li>
-          <li><a href="https://github.com/zawakichi/agentic-harness/pull/5">PR の自動選定とマージの記録（PR #5）</a></li>
-        </ul>
-      </div>
+      <dl class="contract">
+        <div>
+          <dt>品質と費用</dt>
+          <dd>変更の影響と求める品質に応じて、開発・運用・確認にかかる費用も考え、必要な対策を選びます。</dd>
+        </div>
+        <div>
+          <dt>既存の仕様を守る</dt>
+          <dd>既存の仕様や合格条件を確かめます。依頼どおりに動くことに加え、引き続き守るべき動作も確認します。</dd>
+        </div>
+        <div>
+          <dt>人が根拠をたどれる</dt>
+          <dd>何を変え、なぜその方法を選び、何を確認できたかを報告や PR に残します。利用者は判断の根拠や追加で確認すべき点をたどれます。</dd>
+        </div>
+        <div>
+          <dt>許可の範囲で進める</dt>
+          <dd>エージェントは、利用者が許可した範囲で、作業手順や使う道具、テストの進め方を選びます。</dd>
+        </div>
+        <div>
+          <dt>独立した確認</dt>
+          <dd>変更を作る側から独立したチェックで、事前に決めた合格条件を満たすか確かめます。</dd>
+        </div>
+        <div>
+          <dt>環境に合わせて見直す</dt>
+          <dd>モデルや利用環境が変わったら、今の進め方の効果を確かめ、どの仕組みを残し、変え、取りやめるかを判断します。</dd>
+        </div>
+      </dl>
     </section>
   </main>
 
